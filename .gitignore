@@ -1,0 +1,9 @@
+# Project place file
+/tag-game.rbxl
+/tag-game.rbxlx
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+sourcemap.json
