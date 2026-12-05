@@ -9,7 +9,9 @@
       },
       "Remotes": {
         "$className": "Folder",
-        "Announce": { "$className": "RemoteEvent" }
+        "Announce": { "$className": "RemoteEvent" },
+        "VoteTime": { "$className": "RemoteEvent" },
+        "UseSkill": { "$className": "RemoteEvent" }
       }
     },
 
@@ -52,7 +54,7 @@
     },
     "Lighting": {
       "$properties": {
-        "Ambient": [0, 0, 0],
+        "Ambient": [0.25, 0.25, 0.25],
         "Brightness": 2,
         "GlobalShadows": true,
         "Outlines": false,

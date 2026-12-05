@@ -9,9 +9,10 @@ local TagAttributes = require(ReplicatedStorage.Shared.TagAttributes)
 
 local announce = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Announce") :: RemoteEvent
 
-local STATUS_TEXT_SIZE = 26
-local ROLE_TEXT_SIZE = 30
-local TOAST_TEXT_SIZE = 22
+local STATUS_TEXT_SIZE = 18
+local ROLE_TEXT_SIZE = 20
+local TOAST_TEXT_SIZE = 16
+local LABEL_HEIGHT = 30
 local TOAST_SECONDS = 4
 local IT_COLOR = Color3.fromRGB(255, 80, 80)
 local RUNNER_COLOR = Color3.fromRGB(120, 220, 255)
@@ -38,16 +39,18 @@ local function makeLabel(name: string, size: UDim2, position: UDim2, textSize: n
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = textSize
-	-- Shrink the text automatically when it does not fit (narrow phone screens)
-	label.TextScaled = true
+	-- Wrap long text onto a second line on narrow (phone) screens
+	label.TextWrapped = true
 	label.Visible = false
 	label.Parent = screenGui
 	return label
 end
 
-local statusLabel = makeLabel("Status", UDim2.new(0.6, 0, 0, 44), UDim2.new(0.5, 0, 0, 10), STATUS_TEXT_SIZE)
-local roleLabel = makeLabel("Role", UDim2.new(0.6, 0, 0, 44), UDim2.new(0.5, 0, 0, 60), ROLE_TEXT_SIZE)
-local toastLabel = makeLabel("Toast", UDim2.new(0.8, 0, 0, 40), UDim2.new(0.5, 0, 1, -110), TOAST_TEXT_SIZE)
+local statusLabel =
+	makeLabel("Status", UDim2.new(0.5, 0, 0, LABEL_HEIGHT), UDim2.new(0.5, 0, 0, 10), STATUS_TEXT_SIZE)
+local roleLabel = makeLabel("Role", UDim2.new(0.5, 0, 0, LABEL_HEIGHT), UDim2.new(0.5, 0, 0, 46), ROLE_TEXT_SIZE)
+local toastLabel =
+	makeLabel("Toast", UDim2.new(0.7, 0, 0, LABEL_HEIGHT), UDim2.new(0.5, 0, 1, -100), TOAST_TEXT_SIZE)
 
 local function secondsLeft(): number
 	local endsAt = ReplicatedStorage:GetAttribute(TagAttributes.PhaseEndsAt)
@@ -55,6 +58,11 @@ local function secondsLeft(): number
 		return 0
 	end
 	return math.max(0, math.ceil(endsAt - workspace:GetServerTimeNow()))
+end
+
+-- 125 seconds -> "2:05"
+local function formatMinutes(seconds: number): string
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
 local function updateStatus()
@@ -65,7 +73,7 @@ local function updateStatus()
 	elseif phase == Phases.Intermission then
 		statusLabel.Text = `次のラウンドまで {secondsLeft()} 秒`
 	elseif phase == Phases.Playing then
-		statusLabel.Text = `残り {secondsLeft()} 秒`
+		statusLabel.Text = `残り {formatMinutes(secondsLeft())}`
 	else
 		statusLabel.Visible = false
 		return

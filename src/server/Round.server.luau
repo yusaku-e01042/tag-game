@@ -1,5 +1,5 @@
 -- The round loop of the tag game:
--- wait for players -> countdown -> round (one random player is "it",
+-- wait for players -> countdown (players vote for the round length) -> round (one random player is "it",
 -- touching someone passes "it" on) -> when time runs out, "it" loses and
 -- everyone else gets +1 "逃げ切り" on the player list.
 local Players = game:GetService("Players")
@@ -70,9 +70,17 @@ local function applyRoleToCharacter(player: Player)
 		newHighlight.Name = HIGHLIGHT_NAME
 		newHighlight.FillColor = IT_COLOR
 		newHighlight.OutlineColor = IT_COLOR
+		-- Hidden behind walls, so hiding in the building works (the "reveal" skill shows everyone)
+		newHighlight.DepthMode = Enum.HighlightDepthMode.Occluded
 		newHighlight.Parent = character
+		highlight = newHighlight
 	elseif not isIt and highlight then
 		highlight:Destroy()
+		highlight = nil
+	end
+	-- The red outline would give away an invisible "it"
+	if highlight and highlight:IsA("Highlight") then
+		highlight.Enabled = player:GetAttribute(TagAttributes.PlayerInvisible) ~= true
 	end
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -120,6 +128,10 @@ local function checkTag()
 	if not it or now() < canTagAt then
 		return
 	end
+	-- An "it" held by someone's "time stop" skill cannot tag
+	if it:GetAttribute(TagAttributes.PlayerTimeStopped) == true then
+		return
+	end
 	local itRoot = getRootPart(it)
 	if not itRoot then
 		return
@@ -146,6 +158,25 @@ local function addWin(player: Player)
 	end
 end
 
+-- Round length (seconds) with the most votes. Ties are broken at random; no votes = the first option.
+local function pickRoundSeconds(): number
+	local options = GameSettings.RoundMinuteOptions
+	local best: { number } = {}
+	local bestVotes = 0
+	for _, minutes in options do
+		local votes = ReplicatedStorage:GetAttribute(TagAttributes.VotesPrefix .. minutes)
+		local count = if typeof(votes) == "number" then votes else 0
+		if count > bestVotes then
+			best = { minutes }
+			bestVotes = count
+		elseif count == bestVotes and count > 0 then
+			table.insert(best, minutes)
+		end
+	end
+	local minutes = if #best > 0 then best[math.random(#best)] else options[1]
+	return minutes * 60
+end
+
 -- Waits for the current phase to end. Returns false if players left and it was cut short.
 local function waitPhase(seconds: number): boolean
 	local endsAt = now() + seconds
@@ -158,7 +189,7 @@ local function waitPhase(seconds: number): boolean
 	return true
 end
 
-local function playRound()
+local function playRound(roundSeconds: number)
 	local firstIt = pickRandomPlayer()
 	if not firstIt then
 		return
@@ -166,7 +197,9 @@ local function playRound()
 
 	frozenUntil = now() + GameSettings.ItFreezeSeconds
 	setIt(firstIt)
-	announce:FireAllClients(`鬼は {firstIt.DisplayName}！{GameSettings.ItFreezeSeconds}秒後に動き出すよ`)
+	announce:FireAllClients(
+		`制限時間 {roundSeconds // 60} 分。鬼は {firstIt.DisplayName}！{GameSettings.ItFreezeSeconds}秒後に動き出すよ`
+	)
 	task.delay(GameSettings.ItFreezeSeconds, function()
 		-- End the freeze here instead of comparing clocks, which may differ slightly
 		frozenUntil = 0
@@ -175,8 +208,8 @@ local function playRound()
 		end
 	end)
 
-	setPhase(Phases.Playing, GameSettings.RoundSeconds)
-	local endsAt = now() + GameSettings.RoundSeconds
+	setPhase(Phases.Playing, roundSeconds)
+	local endsAt = now() + roundSeconds
 	while now() < endsAt do
 		if not hasEnoughPlayers() then
 			setIt(nil)
@@ -219,7 +252,7 @@ local function runGameLoop()
 			continue
 		end
 
-		playRound()
+		playRound(pickRoundSeconds())
 	end
 end
 
@@ -239,6 +272,10 @@ local function onPlayerAdded(player: Player)
 
 	player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, character)
+	end)
+	-- Hide or show the red outline when the "invisible" skill turns on or off
+	player:GetAttributeChangedSignal(TagAttributes.PlayerInvisible):Connect(function()
+		applyRoleToCharacter(player)
 	end)
 	if player.Character then
 		task.spawn(onCharacterAdded, player, player.Character)

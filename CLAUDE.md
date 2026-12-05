@@ -1,11 +1,14 @@
 # プロジェクト概要
 Roblox の鬼ごっこゲーム（複数人用）。Rojo 7.7 で Roblox Studio と同期している。
-ラウンド制: 待機（2人そろうまで）→ 休憩カウントダウン → ラウンド（ランダムに1人が鬼、タッチで鬼が交代）→ 時間切れのときの鬼が負け、それ以外は「逃げ切り」+1。
+ラウンド制: 待機（2人そろうまで）→ カウントダウン中に制限時間を投票（5/10/15分）→ ラウンド（ランダムに1人が鬼、タッチで鬼が交代）→ 時間切れのときの鬼が負け、それ以外は「逃げ切り」+1。
+舞台は4階建ての建物。スキル: 消える(Q)・時を止める(E)・場所がわかる(R)。
+- rojo build はプレイス（tag-game.rbxl）を上書きするので、確認用のビルドは別の場所に出力する
 
 # フォルダ構成（default.project.json の対応）
 - src/server → ServerScriptService.Server（サーバー側スクリプト）
 - src/client → StarterPlayer.StarterPlayerScripts.Client（クライアント側スクリプト）
 - src/shared → ReplicatedStorage.Shared（共通モジュール。読み込みは `ReplicatedStorage.Shared.モジュール名`）
+- tools → Rojo では同期しない。Studio のコマンドバーに貼って実行し、建物を置くためのスクリプト（BuildBuilding.luau → Workspace.Building）
 
 # ルール
 - 言語は Luau。ファイル名の拡張子は、サーバースクリプトが .server.luau、クライアントスクリプトが .client.luau、モジュールが .luau
